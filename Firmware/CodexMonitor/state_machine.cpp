@@ -12,6 +12,7 @@ static bool link_up = false;
 static bool configured_before = false;
 static uint32_t last_host_ms = 0;
 static bool startup_led_wait = true;
+static bool startup_buzzer_pending = true;
 static uint32_t startup_configured_ms = 0;
 
 static void go_disconnected(uint32_t now_ms)
@@ -33,6 +34,7 @@ void state_machine_init(void)
     link_up = false;
     configured_before = false;
     startup_led_wait = true;
+    startup_buzzer_pending = true;
     last_host_ms = millis();
     oled_set_state(current_state);
     oled_set_link(false);
@@ -60,13 +62,10 @@ bool state_machine_set_state(uint8_t state)
         return true;
     }
     current_state = state;
-    buzzer_cancel();
     ws2812_apply_state(state, true);
     oled_set_state(state);
     oled_set_cleared(false);
-    if (state == STATE_WAIT_APPROVAL) buzzer_start_pattern(BEEP_DOUBLE, true);
-    else if (state == STATE_COMPLETED) buzzer_start_pattern(BEEP_SHORT, true);
-    else if (state == STATE_ERROR) buzzer_start_pattern(BEEP_LONG, true);
+    buzzer_state_changed(state);
     return true;
 }
 
@@ -114,6 +113,10 @@ void state_machine_process(uint32_t now_ms)
         ws2812_set_enabled(false);
         buzzer_cancel();
         return;
+    }
+    if (startup_buzzer_pending) {
+        startup_buzzer_pending = false;
+        buzzer_start_startup();
     }
     if (startup_led_wait &&
         (uint32_t)(now_ms - startup_configured_ms) >= STARTUP_LED_WAIT_MS) {

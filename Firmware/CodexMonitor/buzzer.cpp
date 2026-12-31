@@ -16,6 +16,9 @@ static uint32_t phase_started_ms = 0;
 static bool muted = false;
 static bool output_on = false;
 static bool double_pattern = false;
+static bool protected_pattern = false;
+static uint8_t pending_pattern = BEEP_OFF;
+static bool pending_completion = false;
 
 static void buzzer_write(bool on)
 {
@@ -38,11 +41,17 @@ void buzzer_cancel(void)
 {
     phase = BUZZER_IDLE;
     double_pattern = false;
+    protected_pattern = false;
+    pending_pattern = BEEP_OFF;
+    pending_completion = false;
     buzzer_write(false);
 }
 
 void buzzer_start_pattern(uint8_t pattern, bool automatic)
 {
+    protected_pattern = false;
+    pending_pattern = BEEP_OFF;
+    pending_completion = false;
     if (pattern == BEEP_OFF || (automatic && muted) || (!automatic && muted)) {
         buzzer_cancel();
         return;
@@ -63,6 +72,28 @@ void buzzer_start_pattern(uint8_t pattern, bool automatic)
     } else {
         buzzer_cancel();
     }
+}
+
+void buzzer_start_startup(void)
+{
+    buzzer_start_pattern(BEEP_DOUBLE, true);
+    protected_pattern = phase != BUZZER_IDLE;
+}
+
+void buzzer_state_changed(uint8_t state)
+{
+    uint8_t pattern = BEEP_OFF;
+    bool completion = state == STATE_COMPLETED;
+    if (state == STATE_WAIT_APPROVAL) pattern = BEEP_DOUBLE;
+    else if (completion || state == STATE_ERROR) pattern = BEEP_LONG;
+    /* Finish the startup or completion tone before handling a newer state. */
+    if (protected_pattern && phase != BUZZER_IDLE) {
+        pending_pattern = pattern;
+        pending_completion = completion;
+        return;
+    }
+    buzzer_start_pattern(pattern, true);
+    protected_pattern = completion && phase != BUZZER_IDLE;
 }
 
 void buzzer_set_mute(bool value)
@@ -108,6 +139,15 @@ void buzzer_update(uint32_t now_ms)
             phase = BUZZER_IDLE;
             double_pattern = false;
             buzzer_write(false);
+        }
+    }
+    if (phase == BUZZER_IDLE && protected_pattern) {
+        uint8_t next = pending_pattern;
+        bool completion = pending_completion;
+        protected_pattern = false;
+        if (next != BEEP_OFF) {
+            buzzer_start_pattern(next, true);
+            protected_pattern = completion && phase != BUZZER_IDLE;
         }
     }
 }

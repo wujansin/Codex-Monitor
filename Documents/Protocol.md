@@ -54,5 +54,6 @@ Status codes：`00 OK`、`01 ERR_UNKNOWN_CMD`、`02 ERR_BAD_LENGTH`、`03 ERR_BA
 初始狀態為 DISCONNECTED。Host 任一有效命令更新 `last_host_ms`；超過 5000 ms 沒有有效命令，狀態回到 DISCONNECTED、清除文字、取消提示音與 manual LED effect。相同狀態不重播 Buzzer、不重置動畫；如果該狀態是從 manual LED override 恢復，會重啟該狀態動畫。所有時間差使用 `uint32_t` 無號減法。
 
 Buzzer 是非阻塞狀態機：SHORT `LOW 100 ms`、DOUBLE `LOW 100 / HIGH 100 / LOW 100 ms`、LONG `LOW 500 ms`；任何取消、mute、suspend、disconnect 都恢復 D8 `HIGH`。
+USB 配置完成後播放一次 DOUBLE。COMPLETED 與 ERROR 播放 LONG。開機及完成提示不因一般狀態切換而截斷，靜音或 USB 暫停仍會立即取消。
 
 HostLink 的重連退避為 1、2、4、5 秒上限；重新取得介面後，CodexMonitor 先送 GET_VERSION，再送目前期望狀態與兩行文字，之後恢復每秒 HEARTBEAT。每次只保留一個同步 HID request/response，避免 monitor 與 heartbeat 共用 handle 時交錯。

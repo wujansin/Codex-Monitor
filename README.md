@@ -53,6 +53,36 @@ WS2812B 上限為 `8/255`，約 3.14%。OLED 狀態名稱採 22×22 繁體中文
 - 開機 LED 在 USB configured 後先保持熄滅，收到有效 HID 命令即恢復顯示；5 秒仍無命令則顯示 DISCONNECTED 紅色慢閃。D8 在 reset/bootloader 階段可能為高阻抗，若仍短鳴，請依模組輸入電壓規格確認外部上拉（設計建議 10 kΩ）。
 - HID 應用封包固定 64 bytes；Windows HIDAPI write buffer 為前置 `0x00` 加上 64-byte report，共 65 bytes。這個前置 byte 不屬於應用封包，也不參與 XOR。
 
+## LED 燈號與狀態
+
+D6 控制八顆 WS2812B。韌體亮度上限為 `8/255`，約 3.14%。自動狀態燈效如下。
+
+| Codex 狀態 | OLED 顯示 | LED 顏色 | 燈效 |
+|---|---|---|---|
+| DISCONNECTED | 已斷線 | 紅色 | 亮 500 ms、滅 500 ms |
+| READY | 就緒 | 藍色 | 八顆恆亮 |
+| THINKING | 思考中 | 紫色 | 呼吸燈，約 2 秒一循環 |
+| CODING | 撰寫程式 | 綠色 | 跑馬燈，每顆 200 ms |
+| TESTING | 測試中 | 青色 | 跑馬燈，每顆 100 ms |
+| WAIT_APPROVAL | 等待核准 | 黃色 | 亮 300 ms、滅 300 ms |
+| COMPLETED | 已完成 | 綠色 | 八顆恆亮 |
+| ERROR | 發生錯誤 | 紅色 | 亮 150 ms、滅 150 ms |
+| ABORTED | 已中止 | 橙色 | 八顆恆亮 |
+
+USB 未配置或暫停時，燈條會熄滅。USB 配置完成後，收到有效 HID 命令即可顯示狀態；若未收到命令，最多等待 5 秒後顯示已斷線燈效。
+
+Host 可手動設定 `OFF`、`SOLID`、`BLINK`、`BREATHING`、`CHASE`、`RAINBOW`、`ALTERNATE`，也可逐顆設定 RGB。收到狀態命令後會恢復對應狀態燈效。
+
+### Arduino Micro 主板燈
+
+| LED | 行為 |
+|---|---|
+| D13 | Sketch 啟動後亮 150 ms、滅 150 ms，重複兩次後熄滅 |
+| RX / TX | 使用 `Tools/Build-Firmware.ps1` 建置時停用 USB 活動閃燈 |
+| 電源燈 | 通電時由主板硬體控制 |
+
+主板沒有持續運作的心跳閃燈。Bootloader 可能在 sketch 啟動前短暫閃燈。
+
 ## 目錄
 
 ```text

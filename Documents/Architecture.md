@@ -96,7 +96,7 @@ flowchart TD
 
 `Start-CodexMonitor.bat` 呼叫 `Tools/Start-CodexMonitor.ps1`。啟動器檢查既有 watcher，避免重複啟動，再於背景執行 `Watch-CodexSession.ps1` 並將輸出寫入 `build-hidapi` 日誌。
 
-Watcher 預設依檔名建立時間選取最新主會話，略過子代理，每兩秒重新搜尋。也可用 `-ThreadId` 或 `-SessionFile` 固定來源。腳本增量讀取本機 JSONL，保留尚未完整寫入的行，僅將事件種類及命令分類轉為狀態。它透過呼叫 Host CLI 的 `set-state` 與 `heartbeat` 命令控制裝置，每次呼叫使用各自的程序與 HID 連線。`-NoDevice` 可測試映射。此路徑依賴本機 session 紀錄格式，格式變動可能影響辨識；不會將會話內容輸出至日誌。
+Watcher 預設依最近的 `task_started` 時間選取主會話，略過子代理，每兩秒重新搜尋。這也支援續用較早建立的對話。沒有任務開始事件時以檔名建立時間排序。也可用 `-ThreadId` 或 `-SessionFile` 固定來源。腳本增量讀取本機 JSONL，保留尚未完整寫入的行，僅將事件種類及命令分類轉為狀態。它透過呼叫 Host CLI 的 `set-state` 與 `heartbeat` 命令控制裝置，每次呼叫使用各自的程序與 HID 連線。`-NoDevice` 可測試映射。此路徑依賴本機 session 紀錄格式，格式變動可能影響辨識；不會將會話內容輸出至日誌。
 
 腳本先由既有紀錄重建目前進行中的工作，再追蹤新增事件。沒有進行中的工作時顯示 READY。追蹤期間每秒嘗試送出 heartbeat，傳送失敗時會重新嘗試同步狀態。CLI 監控路徑則由同一個 Host 程序維護連線，並以最長五秒的退避間隔處理重連。
 

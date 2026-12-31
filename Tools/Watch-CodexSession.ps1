@@ -3,7 +3,7 @@ param(
     [string]$ThreadId,
     [string]$SessionFile,
     [switch]$FollowLatest,
-    [string]$HostExe = (Join-Path $PSScriptRoot '..\build-hidapi\codex_monitor.exe'),
+    [string]$HostExe,
     [switch]$NoDevice,
     [int]$DurationSeconds = 0,
     [switch]$LibraryOnly
@@ -55,7 +55,7 @@ function Update-CodexSessionState {
 
 function Read-CodexSessionAvailable {
     param([System.IO.FileStream]$Stream, [System.IO.MemoryStream]$Pending,
-          [hashtable]$State, [hashtable]$ReaderState)
+          [hashtable]$State, [hashtable]$ReaderState, [hashtable]$Activity)
     $buffer = [byte[]]::new(65536)
     while (($count = $Stream.Read($buffer, 0, $buffer.Length)) -gt 0) {
         $offset = 0
@@ -73,8 +73,20 @@ function Read-CodexSessionAvailable {
             if ($newline -lt 0) { break }
             if (-not $ReaderState.Skip) {
                 $line = [Text.Encoding]::UTF8.GetString($Pending.GetBuffer(), 0, [int]$Pending.Length)
-                $signal = Get-CodexSessionSignal $line
-                Update-CodexSessionState $State $signal
+                if ($null -ne $Activity) {
+                    if ($line.Contains('"event_msg"') -and $line.Contains('"task_started"')) {
+                        try {
+                            $record = $line | ConvertFrom-Json -ErrorAction Stop
+                            if ($record.type -eq 'event_msg' -and $record.payload.type -eq 'task_started' -and $record.timestamp) {
+                                $ticks = ([DateTimeOffset]$record.timestamp).UtcDateTime.Ticks
+                                if ($ticks -gt $Activity.LastStartTicks) { $Activity.LastStartTicks = $ticks }
+                            }
+                        } catch { }
+                    }
+                } else {
+                    $signal = Get-CodexSessionSignal $line
+                    Update-CodexSessionState $State $signal
+                }
             }
             $Pending.SetLength(0)
             $Pending.Position = 0
@@ -91,19 +103,23 @@ function Find-CodexSessionFile {
     }
     $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
     $root = Join-Path $codexHome 'sessions'
-    $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter "*-$Id.jsonl" -ErrorAction Stop)
-    if ($files.Count -ne 1) { throw "Expected one session file for the supplied thread, found $($files.Count)." }
+    $namePattern = '-' + [regex]::Escape($Id) + '(?:_[0-9a-fA-F-]{36})?\.jsonl$'
+    $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter "*-$Id*.jsonl" -ErrorAction Stop |
+        Where-Object { $_.Name -match $namePattern } | Sort-Object Name -Descending)
+    if ($files.Count -eq 0) { throw 'No session file found for the supplied thread.' }
     return $files[0].FullName
 }
 
 function Find-LatestCodexSessionFile {
     param([string]$Root, [hashtable]$IdentityCache)
     if (-not (Test-Path -LiteralPath $Root -PathType Container)) { return $null }
-    # The filename records creation time. An older conversation may be written
-    # again later, so modification time must not determine the selection.
+    # Prefer the latest task start. Other conversations can continue writing
+    # tool output after a newer task starts.
     $files = @(Get-ChildItem -LiteralPath $Root -Recurse -File -Filter 'rollout-*.jsonl' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match '^rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-fA-F-]{36}\.jsonl$' } |
+        Where-Object { $_.Name -match '^rollout-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-[0-9a-fA-F-]{36}(?:_[0-9a-fA-F-]{36})?\.jsonl$' } |
         Sort-Object Name -Descending)
+    $bestFile = $null
+    $bestTicks = -1L
     foreach ($file in $files) {
         if (-not $IdentityCache.ContainsKey($file.FullName)) {
             $reader = $null
@@ -123,13 +139,54 @@ function Find-LatestCodexSessionFile {
                 if ($null -ne $reader) { $reader.Dispose() }
             }
         }
-        if (-not $IdentityCache[$file.FullName].IsSubagent) { return $file.FullName }
+        $entry = $IdentityCache[$file.FullName]
+        if ($entry.IsSubagent) { continue }
+        if (-not $entry.ContainsKey('Activity')) {
+            $entry.Activity = @{ LastStartTicks = 0L }
+            $entry.Offset = 0L
+            $entry.Pending = [IO.MemoryStream]::new()
+            $entry.ReaderState = @{ Skip = $false }
+        }
+        if ($file.Length -ne $entry.Offset) {
+            $activityStream = $null
+            try {
+                $activityStream = [IO.File]::Open($file.FullName, [IO.FileMode]::Open, [IO.FileAccess]::Read,
+                    ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+                if ($activityStream.Length -lt $entry.Offset) {
+                    $entry.Offset = 0L
+                    $entry.Pending.SetLength(0)
+                    $entry.Pending.Position = 0
+                    $entry.ReaderState.Skip = $false
+                    $entry.Activity.LastStartTicks = 0L
+                }
+                $activityStream.Position = $entry.Offset
+                Read-CodexSessionAvailable $activityStream $entry.Pending $null $entry.ReaderState $entry.Activity
+                $entry.Offset = $activityStream.Position
+            } catch {
+                # Retry from a clean position if the file changed during the read.
+                $entry.Offset = 0L
+                $entry.Pending.SetLength(0)
+                $entry.Pending.Position = 0
+                $entry.ReaderState.Skip = $false
+                $entry.Activity.LastStartTicks = 0L
+            } finally {
+                if ($activityStream) { $activityStream.Dispose() }
+            }
+        }
+        # Files are already ordered by creation time for ties or missing events.
+        if ($entry.Activity.LastStartTicks -gt $bestTicks) {
+            $bestTicks = $entry.Activity.LastStartTicks
+            $bestFile = $file.FullName
+        }
     }
-    return $null
+    return $bestFile
 }
 
 if ($LibraryOnly) { return }
 $ErrorActionPreference = 'Stop'
+if (-not $HostExe) {
+    $HostExe = Join-Path $PSScriptRoot '..\build-hidapi\codex_monitor.exe'
+}
 if (($FollowLatest -and ($ThreadId -or $SessionFile)) -or ($ThreadId -and $SessionFile)) {
     throw 'Use only one of -FollowLatest, -ThreadId, or -SessionFile.'
 }
@@ -157,9 +214,7 @@ try {
         if (-not $currentFile -or ($follow -and $now -ge $nextDiscovery)) {
             $candidate = if ($follow) { Find-LatestCodexSessionFile $root $identityCache } else { $SessionFile }
             $nextDiscovery = $now.AddSeconds(2)
-            $isNewer = $candidate -and (-not $currentFile -or
-                [string]::CompareOrdinal([IO.Path]::GetFileName($candidate), [IO.Path]::GetFileName($currentFile)) -gt 0)
-            if ($isNewer) {
+            if ($candidate -and $candidate -ne $currentFile) {
                 $newStream = $null
                 $newPending = [IO.MemoryStream]::new()
                 $newState = @{ Active = $false; Display = 'READY' }
@@ -211,4 +266,7 @@ try {
 } finally {
     if ($pending) { $pending.Dispose() }
     if ($stream) { $stream.Dispose() }
+    foreach ($entry in $identityCache.Values) {
+        if ($entry.ContainsKey('Pending')) { $entry.Pending.Dispose() }
+    }
 }

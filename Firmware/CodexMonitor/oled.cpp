@@ -121,7 +121,7 @@ void oled_update(uint32_t now_ms)
     display.firstPage();
     do {
         display.clearBuffer();
-        display.drawStr(0, 10, "CODEX MONITOR  V1.1.1");
+        display.drawStr(0, 10, "CODEX MONITOR  V1.1.2");
         display.drawHLine(0, 13, 128);
         for (uint8_t i = 0; i < OLED_ZH_MAX_CHARS; ++i) {
             uint8_t glyph = pgm_read_byte(&oled_zh_states[state][i]);

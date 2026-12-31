@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$fixtureHome = Join-Path ([IO.Path]::GetTempPath()) ('codex-follow-test-' + [Guid]::NewGuid().ToString('N'))
+$fixtureHome = Join-Path $PSScriptRoot ('.follow-test-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $watcher = (Resolve-Path (Join-Path $PSScriptRoot '..\Tools\Watch-CodexSession.ps1')).Path
 $job = $null
 try {
@@ -24,7 +24,7 @@ try {
     }
     $id = '00000000-0000-0000-0000-000000000001'
     $firstName = "rollout-2026-12-31T10-00-00-$id.jsonl"
-    $secondName = "rollout-2026-12-31T11-00-00-$id.jsonl"
+    $secondName = "rollout-2026-12-31T11-00-00-${id}_00000000-0000-0000-0000-000000000002.jsonl"
     $first = Write-TestRollout $firstName 'vscode' '{"type":"event_msg","payload":{"type":"task_started"}}'
     $job = Start-Job -ScriptBlock {
         param($ScriptPath, $HomePath)

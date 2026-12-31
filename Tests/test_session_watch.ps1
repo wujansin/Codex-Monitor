@@ -28,7 +28,7 @@ if ($state.Active -or $state.Display -ne 'ABORTED') { throw 'Turn did not abort'
 Update-CodexSessionState $state 'CODING'
 if ($state.Display -ne 'ABORTED') { throw 'Late events must not override an aborted turn' }
 
-$fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('codex-watch-test-' + [Guid]::NewGuid().ToString('N'))
+$fixtureRoot = Join-Path $PSScriptRoot ('.watch-test-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 try {
     $null = [IO.Directory]::CreateDirectory($fixtureRoot)
     function New-TestSession($Name, $Source, $Parent) {
@@ -58,6 +58,24 @@ try {
     $new = New-TestSession "rollout-2026-12-31T14-00-00-$id.jsonl" 'vscode' $null
     if ((Find-LatestCodexSessionFile $fixtureRoot $cache) -ne $new) {
         throw 'New top-level session must be selected after metadata is available'
+    }
+    $resumed = New-TestSession "rollout-2026-12-31T15-00-00-${id}_00000000-0000-0000-0000-000000000002.jsonl" 'vscode' $null
+    if ((Find-LatestCodexSessionFile $fixtureRoot $cache) -ne $resumed) {
+        throw 'Resumed session filenames must be recognized'
+    }
+    function Add-TestEvent($Path, $Type, $Timestamp) {
+        $record = @{ type = 'event_msg'; timestamp = $Timestamp; payload = @{ type = $Type } } |
+            ConvertTo-Json -Depth 4 -Compress
+        [IO.File]::AppendAllText($Path, $record + [char]10)
+    }
+    Add-TestEvent $resumed 'task_started' '2027-01-01T00:01:00Z'
+    Add-TestEvent $old 'task_started' '2027-01-01T00:02:00Z'
+    if ((Find-LatestCodexSessionFile $fixtureRoot $cache) -ne $old) {
+        throw 'A newly started turn in an older conversation must take precedence'
+    }
+    Add-TestEvent $resumed 'task_complete' '2027-01-01T00:03:00Z'
+    if ((Find-LatestCodexSessionFile $fixtureRoot $cache) -ne $old) {
+        throw 'A late completion must not take over the current conversation'
     }
 } finally {
     if ([IO.Directory]::Exists($fixtureRoot)) { [IO.Directory]::Delete($fixtureRoot, $true) }

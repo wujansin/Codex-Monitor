@@ -1,4 +1,4 @@
-# Codex Monitor V1.1.1
+# Codex Monitor V1.1.2
 
 本專案依據 [`設計說明.md`](設計說明.md) 從零實作 Arduino Micro 韌體、Windows C Host、Codex CLI JSONL 狀態轉換器、離線模擬與測試。
 
@@ -44,7 +44,7 @@ Arduino Micro             OLED
 
 最新韌體已編譯至 `build-firmware/chinese-oled-compiled/`。主板 D13 指示燈在 sketch 啟動後亮 150 ms、滅 150 ms，重複兩次後保持熄滅。Arduino Micro 的 USB RX/TX 活動燈也已在此建置中停用。Bootloader 執行期間的燈光由 bootloader 控制，仍可能在 sketch 啟動前閃爍。
 
-WS2812B 上限為 `8/255`，約 3.14%。OLED 狀態名稱採 22×22 繁體中文點陣字形，顯示已斷線、就緒、思考中、撰寫程式、測試中、等待核准、已完成、發生錯誤、已中止。標頭、詳細文字、時間與 USB/MUTE 資訊維持原格式。字形存於 Flash，產生方式見 `Tools/Generate-OledChinese.py`，授權見 `Documents/NotoSansTC-OFL.txt`。V1.1.1 產物位於 `build-firmware/v1.1.1-compiled/`。裝置已燒錄功能相同的上一版 `aborted-oled-compiled`，HID 回報 `brightness=8`。請使用 `Tools/Build-Firmware.ps1` 建置，以套用 USB 活動燈停用設定。一般 Arduino IDE 建置若未加入強制標頭，RX/TX 燈仍可能隨 USB 流量閃爍。
+WS2812B 上限為 `8/255`，約 3.14%。OLED 狀態名稱採 22×22 繁體中文點陣字形，顯示已斷線、就緒、思考中、撰寫程式、測試中、等待核准、已完成、發生錯誤、已中止。標頭、詳細文字、時間與 USB/MUTE 資訊維持原格式。字形存於 Flash，產生方式見 `Tools/Generate-OledChinese.py`，授權見 `Documents/NotoSansTC-OFL.txt`。V1.1.2 產物位於 `build-firmware/v1.1.2-compiled/`。裝置先前已燒錄 `aborted-oled-compiled`，HID 回報 `brightness=8`。請使用 `Tools/Build-Firmware.ps1` 建置，以套用 USB 活動燈停用設定。一般 Arduino IDE 建置若未加入強制標頭，RX/TX 燈仍可能隨 USB 流量閃爍。
 
 - D2 = OLED SDA、D3 = OLED SCL。
 - D6 = 八顆 WS2812B 串接 DIN，傳輸格式為 `NEO_GRB + NEO_KHZ800`。實際硬體數量依最新確認由設計說明的三顆調整為八顆。
@@ -186,10 +186,11 @@ Windows Host 可啟動 `codex exec --json` 或 replay JSONL。Windows Host 以 `
 ### 追蹤 Codex 桌面會話
 
 可雙擊專案根目錄的 `Start-CodexMonitor.bat` 啟動背景監控。若已有監控程序，啟動檔會顯示其 PID 並保留現有程序，避免重複控制 HID。新啟動的程序會自動追蹤最新對話，日誌位於 `build-hidapi/watch-launch.out.log` 與 `build-hidapi/watch-launch.err.log`。重新開機後可再次雙擊啟動。
+可雙擊 `Stop-CodexMonitor.bat` 停止本專案的背景監控。停止後約五秒，OLED 會顯示「已斷線」。
 
 若現有程序為固定對話模式，請先停止該 PID，再執行啟動檔以使用自動模式。可在 PowerShell 執行 `Stop-Process -Id <PID>` 停止監控。
 
-`Tools/Watch-CodexSession.ps1` 預設自動追蹤本機 `.codex/sessions` 中最新建立的主對話，每兩秒檢查一次。開啟新對話後會自動切換，無須指定 thread ID。子代理紀錄會被略過，舊對話有新紀錄也不會搶回監控。此模式涵蓋本機所有 Codex 專案。腳本每秒送出 HEARTBEAT，只輸出選取的紀錄檔名及狀態名稱，不會輸出會話內容。桌面紀錄格式可能隨 Codex 版本變動，事件映射屬於推導結果。
+`Tools/Watch-CodexSession.ps1` 預設自動追蹤本機 `.codex/sessions` 中最近開始任務的主對話，每兩秒檢查一次。開啟新對話或續用舊對話時會自動切換。子代理紀錄會被略過，其他對話後續寫入工具輸出不會搶走監控。此模式涵蓋本機所有 Codex 專案。腳本每秒送出 HEARTBEAT，只輸出選取的紀錄檔名及狀態名稱，不會輸出會話內容。桌面紀錄格式可能隨 Codex 版本變動，事件映射屬於推導結果。
 
 ```powershell
 cmake --build build-hidapi

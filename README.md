@@ -4,6 +4,40 @@
 
 整體系統分層、模組責任及事件與 HID 資料流請見 [專案架構說明](Documents/Architecture.md)。
 
+Codex Monitor 是以 Arduino Micro 製作的 Codex AI Agent 實體監視器。Windows 主機將工作狀態透過 USB HID 傳給裝置，OLED 顯示狀態與文字，LED 顯示動畫，蜂鳴器提示完成、錯誤及等待核准。
+
+## 硬體需求與電路接法
+
+準備 Arduino Micro（ATmega32U4、5V）、SSD1306 128×64 I2C OLED、八顆 WS2812B、低電位有效的主動式 Buzzer 模組、USB 資料線及 330 Ω 電阻。裸 WS2812B 建議每顆配置 100 nF 去耦電容。Buzzer 輸入若無內建上拉，可在確認輸入耐壓後加 10 kΩ 上拉。
+
+| Arduino Micro | 連接位置 |
+|---|---|
+| D2 | OLED SDA |
+| D3 | OLED SCL |
+| D6 | 經 330 Ω 電阻接第一顆 WS2812B DIN，各顆 DOUT 串接下一顆 DIN |
+| D8 | Buzzer IN，LOW 發聲、HIGH 靜音 |
+| 5V | 相容模組的 VCC／VDD，LED 電源並聯 |
+| GND | 所有模組共地 |
+| Micro USB | 連接 Windows 主機，供電與 HID 通訊 |
+
+```text
+Arduino Micro             OLED
+  D2 -------------------- SDA
+  D3 -------------------- SCL
+  D6 --[330 Ω]-- DIN #0 -- DOUT → DIN #1 → … → DIN #7
+  D8 -------------------- Buzzer IN (LOW = ON)
+  5V / GND -------------- 各相容模組的電源／共地
+```
+
+請斷電接線，確認 OLED 的供電及 I2C 上拉電壓符合模組規格。D8 僅接相容的控制輸入，勿直接驅動大電流蜂鳴器。八顆 LED 的峰值電流需實測，若使用外部 5V 電源應共地並避免回灌 USB。韌體限制亮度為 `8/255`。接線與量測注意事項見 [Hardware.md](Documents/Hardware.md)。
+
+## 快速設定與使用
+
+1. 安裝 Arduino CLI、Arduino AVR Boards、U8g2 與 Adafruit NeoPixel。依下方「Firmware 建置與燒錄」安裝套件，使用 `Tools/Build-Firmware.ps1` 建置以套用 USB 活動燈設定，再以實際 COM 埠燒錄。
+2. 安裝 CMake、C 編譯器及 HIDAPI，依下方「Windows Host 建置」建置。使用桌面啟動器時，將含 HIDAPI 的執行檔建置於 `build-hidapi/codex_monitor.exe`，或在腳本指定 `-HostExe`。
+3. 接上裝置後執行 `codex_monitor.exe list`、`version`、`status` 確認 HID 連線。手動執行 `set-state CODING` 可測試狀態。
+4. 雙擊 `Start-CodexMonitor.bat` 即可背景追蹤最新的本機 Codex 主會話。日誌位於 `build-hidapi/watch-launch.*.log`。也可使用 `monitor --prompt "..."` 啟動並監控 Codex CLI，或以 `replay` 離線測試。詳細命令見下方「Host CLI」與「Codex JSONL 監控與離線測試」。
+
 目前已完成可檢視與可建置的原始碼、Host 純軟體測試、離線 replay，以及 Arduino Micro（ATmega32U4）的實機燒錄與 HID 往返驗證。Arduino Micro 已連接；OLED、WS2812B、Buzzer 外部模組尚未做電氣/光學量測，因此不宣稱相關硬體驗收全部通過。
 
 ## 重要硬體不變條件

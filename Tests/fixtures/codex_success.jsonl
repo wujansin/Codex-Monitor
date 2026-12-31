@@ -1,0 +1,6 @@
+{"type":"thread.started","thread_id":"offline-success"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"type":"file_change","changes":[{"path":"src/main.c","kind":"update"}],"status":"completed"}}
+{"type":"item.started","item":{"type":"command_execution","command":"ctest --output-on-failure","status":"in_progress"}}
+{"type":"item.completed","item":{"type":"command_execution","command":"ctest --output-on-failure","exit_code":0,"status":"completed"}}
+{"type":"turn.completed","usage":{"input_tokens":10,"output_tokens":4}}

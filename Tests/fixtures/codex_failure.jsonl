@@ -1,0 +1,5 @@
+{"type":"thread.started","thread_id":"offline-failure"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"type":"command_execution","command":"ctest","status":"in_progress"}}
+{"type":"item.completed","item":{"type":"command_execution","command":"ctest","exit_code":1,"status":"failed"}}
+{"type":"turn.failed","message":"test command failed"}

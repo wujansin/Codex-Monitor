@@ -1,0 +1,35 @@
+#ifndef CODEX_MONITOR_FIRMWARE_CONFIG_H
+#define CODEX_MONITOR_FIRMWARE_CONFIG_H
+
+#include <Arduino.h>
+#include <stdint.h>
+
+#define OLED_SDA_PIN 2
+#define OLED_SCL_PIN 3
+#define OLED_I2C_ADDR 0x3Cu
+#define OLED_WIDTH 128u
+#define OLED_HEIGHT 64u
+
+#define WS2812_PIN 6
+#define WS2812_COUNT 8u
+#define LED_MAX_BRIGHTNESS 8u
+
+#define BUZZER_PIN 8
+#define BUZZER_ON LOW
+#define BUZZER_OFF HIGH
+
+#define HID_REPORT_SIZE 64u
+#define TEXT_MAX 59u
+#define HID_USAGE_PAGE 0xFF00u
+#define HID_USAGE 0x0001u
+#define HEARTBEAT_TIMEOUT_MS 5000UL
+#define STARTUP_LED_WAIT_MS 5000UL
+#define HEARTBEAT_INTERVAL_MS 1000UL
+
+#define PROTOCOL_MAJOR 1u
+#define PROTOCOL_MINOR 1u
+#define FIRMWARE_MAJOR 1u
+#define FIRMWARE_MINOR 1u
+#define FIRMWARE_PATCH 0u
+
+#endif

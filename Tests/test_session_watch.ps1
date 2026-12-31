@@ -11,7 +11,8 @@ Assert-Signal '{"type":"event_msg","payload":{"type":"item_completed","item":{"t
 Assert-Signal '{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","command":"ctest --output-on-failure"}}}' 'TESTING'
 Assert-Signal '{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","command":"cmake --build build"}}}' 'CODING'
 Assert-Signal '{"type":"event_msg","payload":{"type":"task_complete"}}' 'COMPLETED'
-Assert-Signal '{"type":"event_msg","payload":{"type":"turn_aborted"}}' 'ERROR'
+Assert-Signal '{"type":"event_msg","payload":{"type":"turn_aborted","reason":"interrupted"}}' 'ABORTED'
+Assert-Signal '{"type":"event_msg","payload":{"type":"task_failed"}}' 'ERROR'
 Assert-Signal '{"type":"response_item","payload":{"type":"task_started"}}' $null
 Assert-Signal '{malformed' $null
 $state = @{ Active = $false; Display = 'READY' }
@@ -21,6 +22,11 @@ Update-CodexSessionState $state 'THINKING'
 Update-CodexSessionState $state 'TESTING'
 Update-CodexSessionState $state 'COMPLETED'
 if ($state.Active -or $state.Display -ne 'COMPLETED') { throw 'Turn did not finish' }
+Update-CodexSessionState $state 'THINKING'
+Update-CodexSessionState $state 'ABORTED'
+if ($state.Active -or $state.Display -ne 'ABORTED') { throw 'Turn did not abort' }
+Update-CodexSessionState $state 'CODING'
+if ($state.Display -ne 'ABORTED') { throw 'Late events must not override an aborted turn' }
 
 $fixtureRoot = Join-Path ([IO.Path]::GetTempPath()) ('codex-watch-test-' + [Guid]::NewGuid().ToString('N'))
 try {

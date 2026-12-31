@@ -220,6 +220,12 @@ static int parse_line_fallback(const char *json_line, CodexEvent *event)
         }
         return 1;
     }
+    if (strcmp(type, "turn.aborted") == 0 || strcmp(type, "turn_aborted") == 0) {
+        event->kind = CODEX_EVENT_TURN_ABORTED;
+        event->success = false;
+        strcpy(event->summary, "Turn aborted");
+        return 1;
+    }
     if (strcmp(type, "turn.failed") == 0 || strcmp(type, "error") == 0) {
         event->kind = CODEX_EVENT_TURN_FAILED;
         event->success = false;
@@ -305,6 +311,10 @@ static int parse_line_cjson(const char *json_line, CodexEvent *event)
             event->success = false;
             strcpy(event->summary, "Turn failed");
         }
+    } else if (strcmp(type, "turn.aborted") == 0 || strcmp(type, "turn_aborted") == 0) {
+        event->kind = CODEX_EVENT_TURN_ABORTED;
+        event->success = false;
+        strcpy(event->summary, "Turn aborted");
     } else if (strcmp(type, "turn.failed") == 0 || strcmp(type, "error") == 0) {
         event->kind = CODEX_EVENT_TURN_FAILED;
         event->success = false;
@@ -378,6 +388,7 @@ const char *event_adapter_kind_name(enum CodexEventKind kind)
     case CODEX_EVENT_APPROVAL: return "approval";
     case CODEX_EVENT_TURN_COMPLETED: return "turn.completed";
     case CODEX_EVENT_TURN_FAILED: return "turn.failed";
+    case CODEX_EVENT_TURN_ABORTED: return "turn.aborted";
     default: return "unknown";
     }
 }

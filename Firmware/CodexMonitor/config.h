@@ -30,6 +30,6 @@
 #define PROTOCOL_MINOR 1u
 #define FIRMWARE_MAJOR 1u
 #define FIRMWARE_MINOR 1u
-#define FIRMWARE_PATCH 0u
+#define FIRMWARE_PATCH 1u
 
 #endif

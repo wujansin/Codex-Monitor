@@ -33,6 +33,10 @@ int main(void)
     assert(!event.success);
     assert(strcmp(event.summary, "network error") == 0);
 
+    assert(event_adapter_parse_line("{\"type\":\"turn.aborted\"}", &event));
+    assert(event.kind == CODEX_EVENT_TURN_ABORTED);
+    assert(!event.success);
+
     assert(event_adapter_parse_line(
         "{\"type\":\"approval.requested\",\"reason\":\"run command\"}",
         &event));

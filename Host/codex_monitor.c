@@ -72,7 +72,7 @@ void codex_monitor_init(CodexMonitor *monitor, CodexMonitorSendFn send,
 int codex_monitor_set_state(CodexMonitor *monitor, uint8_t state)
 {
     int result;
-    if (monitor == NULL || state > CODEX_STATE_ERROR) {
+    if (monitor == NULL || state > CODEX_STATE_ABORTED) {
         return -1;
     }
     result = send_state(monitor, state);
@@ -138,6 +138,10 @@ static int apply_event(CodexMonitor *monitor, const CodexEvent *event,
         monitor->turn_active = 0;
         if (summary != NULL) (void)send_text(monitor, 0, summary);
         return codex_monitor_set_state(monitor, CODEX_STATE_ERROR);
+    case CODEX_EVENT_TURN_ABORTED:
+        monitor->turn_active = 0;
+        if (summary != NULL) (void)send_text(monitor, 0, summary);
+        return codex_monitor_set_state(monitor, CODEX_STATE_ABORTED);
     default:
         return 0;
     }

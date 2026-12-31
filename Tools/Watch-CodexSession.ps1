@@ -21,7 +21,7 @@ function Get-CodexSessionSignal {
         'task_started' { return 'THINKING' }
         'task_complete' { return 'COMPLETED' }
         'task_failed' { return 'ERROR' }
-        'turn_aborted' { return 'ERROR' }
+        'turn_aborted' { return 'ABORTED' }
         'item_started' { }
         'item_completed' { }
         default {
@@ -49,7 +49,7 @@ function Update-CodexSessionState {
         $State.Display = 'THINKING'
     } elseif ($State.Active) {
         $State.Display = $Signal
-        if ($Signal -in @('COMPLETED', 'ERROR')) { $State.Active = $false }
+        if ($Signal -in @('COMPLETED', 'ERROR', 'ABORTED')) { $State.Active = $false }
     }
 }
 

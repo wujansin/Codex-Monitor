@@ -28,7 +28,7 @@ HIDAPI 的應用層 write buffer 是 65 bytes：`buffer[0] = 0`，`buffer[1..64]
 | CMD | DATA | 成功結果 |
 |---:|---|---|
 | 01 | GET_VERSION | proto major/minor, fw major/minor/patch, led count |
-| 02 | SET_STATE(state 0..7) | none |
+| 02 | SET_STATE(state 0..8) | none |
 | 03 | SET_TEXT(line 0/1, printable ASCII) | none |
 | 04 | SET_LED_RGB(index,R,G,B) | none |
 | 05 | SET_BUZZER(pattern 0..3) | none |
@@ -46,6 +46,8 @@ Status codes：`00 OK`、`01 ERR_UNKNOWN_CMD`、`02 ERR_BAD_LENGTH`、`03 ERR_BA
 八顆版本的 SET_LED_RGB 索引為 0～7。SET_LED_ALL 的 24 bytes 依序為 R0,G0,B0 到 R7,G7,B7；為相容原協定，9 bytes 會設定前三顆並熄滅其餘五顆。HID report 仍固定 64 bytes。
 
 ## State/animation rules implemented
+
+狀態 `0x08 ABORTED` 表示任務中止，OLED 顯示「已中止」，LED 橙色恆亮且不自動鳴叫。`0x07 ERROR` 仍使用紅色快閃與長鳴。
 
 開機 LED 在 USB configured 後保持熄滅，直到收到第一筆有效命令，或等待 5000 ms 後顯示 DISCONNECTED 紅色慢閃。這段等待避免開機枚舉時出現短暫紅光。
 

@@ -30,7 +30,8 @@ enum CodexState {
     STATE_TESTING = 0x04,
     STATE_WAIT_APPROVAL = 0x05,
     STATE_COMPLETED = 0x06,
-    STATE_ERROR = 0x07
+    STATE_ERROR = 0x07,
+    STATE_ABORTED = 0x08
 };
 
 enum CodexEffect {

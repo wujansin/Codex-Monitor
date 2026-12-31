@@ -113,6 +113,8 @@ static void state_effect(uint8_t state, LedEffect *effect)
         effect->effect = EFFECT_SOLID; effect->color = { 0, 255, 0 }; break;
     case STATE_ERROR:
         effect->effect = EFFECT_BLINK; effect->color = { 255, 0, 0 }; effect->speed = 15; break;
+    case STATE_ABORTED:
+        effect->effect = EFFECT_SOLID; effect->color = { 255, 160, 0 }; break;
     default:
         break;
     }

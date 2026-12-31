@@ -52,7 +52,7 @@ void state_machine_note_valid_command(uint32_t now_ms)
 bool state_machine_set_state(uint8_t state)
 {
     bool from_manual;
-    if (state > STATE_ERROR) return false;
+    if (state > STATE_ABORTED) return false;
     from_manual = ws2812_is_manual();
     if (current_state == state) {
         if (from_manual) ws2812_apply_state(state, true);

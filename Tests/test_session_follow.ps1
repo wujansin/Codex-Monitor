@@ -43,6 +43,9 @@ try {
     [IO.File]::AppendAllText($first, '{"type":"event_msg","payload":{"type":"task_complete"}}' + [char]10)
     [IO.File]::AppendAllText($second, '{"type":"event_msg","payload":{"type":"task_complete"}}' + [char]10)
     Wait-TestOutput 'State: COMPLETED'
+    [IO.File]::AppendAllText($second, '{"type":"event_msg","payload":{"type":"task_started"}}' + [char]10 +
+        '{"type":"event_msg","payload":{"type":"turn_aborted","reason":"interrupted"}}' + [char]10)
+    Wait-TestOutput 'State: ABORTED'
     $output = @(Receive-Job -Job $job -Keep) -join [char]10
     if ([regex]::Matches($output, 'Selected Codex session:').Count -ne 2) {
         throw 'Watcher switched to a subagent or an older session'

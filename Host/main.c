@@ -95,11 +95,11 @@ static int parse_state(const char *text, uint8_t *state)
 {
     unsigned long number;
     uint8_t i;
-    if (parse_u32(text, 7u, &number)) {
+    if (parse_u32(text, CODEX_STATE_ABORTED, &number)) {
         *state = (uint8_t)number;
         return 1;
     }
-    for (i = 0; i <= CODEX_STATE_ERROR; ++i) {
+    for (i = 0; i <= CODEX_STATE_ABORTED; ++i) {
         if (equals_ignore_case(text, protocol_state_name(i))) {
             *state = i;
             return 1;

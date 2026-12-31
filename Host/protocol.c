@@ -153,6 +153,7 @@ const char *protocol_state_name(uint8_t state)
     case CODEX_STATE_WAIT_APPROVAL: return "WAIT_APPROVAL";
     case CODEX_STATE_COMPLETED: return "COMPLETED";
     case CODEX_STATE_ERROR: return "ERROR";
+    case CODEX_STATE_ABORTED: return "ABORTED";
     default: return "UNKNOWN";
     }
 }

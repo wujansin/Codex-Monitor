@@ -88,6 +88,7 @@ flowchart TD
 | 可辨識的 approval 事件 | WAIT_APPROVAL |
 | `turn.completed` | COMPLETED，若事件標示失敗則為 ERROR |
 | `turn.failed` 或頂層 `error` | ERROR |
+| `turn.aborted` 或桌面 `turn_aborted` | ABORTED |
 
 測試命令以關鍵字推導，可能誤判；一般工具的非零退出碼不直接代表整個 turn 失敗。`THINKING` 表示工作開始，無法取得模型內部思考。非互動 CLI 不保證提供核准事件。
 
@@ -126,7 +127,7 @@ HIDAPI 寫入緩衝區在 report 前加 `0x00`，共 65 bytes。該前綴不屬�
 | WS2812B | D6 接第一顆 DIN，八顆串接，GRB／800 kHz；目前亮度上限 `8/255`。 |
 | Buzzer | D8，LOW 發聲、HIGH 靜音。重置及 bootloader 期間腳位可能為高阻抗。 |
 
-狀態機支援 DISCONNECTED、READY、THINKING、CODING、TESTING、WAIT_APPROVAL、COMPLETED、ERROR。等待核准使用雙鳴、完成使用短鳴、錯誤使用長鳴。重送相同狀態不重播提示音。有效命令更新連線時間，超過約五秒未收到命令則清除任務文字並進入斷線狀態。USB 未配置或暫停時關閉 LED 輸出及 Buzzer；開機枚舉後另有 LED 等待機制。
+狀態機支援 DISCONNECTED、READY、THINKING、CODING、TESTING、WAIT_APPROVAL、COMPLETED、ERROR、ABORTED。等待核准使用雙鳴、完成使用短鳴、錯誤使用長鳴。中止不鳴叫。重送相同狀態不重播提示音。有效命令更新連線時間，超過約五秒未收到命令則清除任務文字並進入斷線狀態。USB 未配置或暫停時關閉 LED 輸出及 Buzzer；開機枚舉後另有 LED 等待機制。
 
 | 狀態 | LED 效果 | 自動提示音 |
 |---|---|---|
@@ -138,6 +139,7 @@ HIDAPI 寫入緩衝區在 report 前加 `0x00`，共 65 bytes。該前綴不屬�
 | WAIT_APPROVAL | 黃色閃爍 | 雙鳴 |
 | COMPLETED | 綠色恆亮 | 短鳴 |
 | ERROR | 紅色快閃 | 長鳴 |
+| ABORTED | 橙色恆亮 | 無 |
 
 手動 LED 命令可覆寫狀態燈效。收到 `SET_STATE` 後恢復狀態燈效，靜音設定則控制 Buzzer。OLED 的中文狀態名稱使用 Flash 中的點陣字形，`SET_TEXT` 的詳細文字及時間欄位接受可列印 ASCII。
 

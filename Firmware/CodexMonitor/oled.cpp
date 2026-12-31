@@ -50,7 +50,7 @@ void oled_init(void)
 
 void oled_set_state(uint8_t state)
 {
-    if (state <= STATE_ERROR && current_state != state) {
+    if (state <= STATE_ABORTED && current_state != state) {
         current_state = state;
         dirty = true;
     }
@@ -107,7 +107,7 @@ void oled_set_contrast(uint8_t contrast)
 void oled_update(uint32_t now_ms)
 {
     char link_text[24];
-    uint8_t state = current_state <= STATE_ERROR ? current_state : (uint8_t)STATE_DISCONNECTED;
+    uint8_t state = current_state <= STATE_ABORTED ? current_state : (uint8_t)STATE_DISCONNECTED;
     uint32_t second = now_ms / 1000UL;
     if (!initialized || (!dirty && second == last_second)) return;
     last_second = second;
@@ -121,7 +121,7 @@ void oled_update(uint32_t now_ms)
     display.firstPage();
     do {
         display.clearBuffer();
-        display.drawStr(0, 10, "CODEX MONITOR  V1.1");
+        display.drawStr(0, 10, "CODEX MONITOR  V1.1.1");
         display.drawHLine(0, 13, 128);
         for (uint8_t i = 0; i < OLED_ZH_MAX_CHARS; ++i) {
             uint8_t glyph = pgm_read_byte(&oled_zh_states[state][i]);

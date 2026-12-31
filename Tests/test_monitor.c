@@ -43,6 +43,12 @@ int main(void)
     assert(codex_monitor_process_line(&monitor,
         "{\"type\":\"turn.completed\"}", 400) == 0);
     assert(monitor.state == CODEX_STATE_COMPLETED);
+    assert(codex_monitor_process_line(&monitor, "{\"type\":\"turn.started\"}", 500) == 0);
+    assert(codex_monitor_process_line(&monitor, "{\"type\":\"turn.aborted\"}", 600) == 0);
+    assert(monitor.state == CODEX_STATE_ABORTED && !monitor.turn_active);
+    assert(link.last_state == CODEX_STATE_ABORTED);
+    assert(codex_monitor_process_line(&monitor, "{\"type\":\"turn.failed\"}", 700) == 0);
+    assert(monitor.state == CODEX_STATE_ERROR);
     assert(codex_monitor_tick(&monitor, 1500) == 0);
     assert(link.calls > 4);
 

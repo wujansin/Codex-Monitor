@@ -1,4 +1,4 @@
-# Codex Monitor V1.1
+# Codex Monitor V1.1.1
 
 本專案依據 [`設計說明.md`](設計說明.md) 從零實作 Arduino Micro 韌體、Windows C Host、Codex CLI JSONL 狀態轉換器、離線模擬與測試。
 
@@ -44,7 +44,7 @@ Arduino Micro             OLED
 
 最新韌體已編譯至 `build-firmware/chinese-oled-compiled/`。主板 D13 指示燈在 sketch 啟動後亮 150 ms、滅 150 ms，重複兩次後保持熄滅。Arduino Micro 的 USB RX/TX 活動燈也已在此建置中停用。Bootloader 執行期間的燈光由 bootloader 控制，仍可能在 sketch 啟動前閃爍。
 
-WS2812B 上限為 `8/255`，約 3.14%。OLED 狀態名稱採 22×22 繁體中文點陣字形，顯示已斷線、就緒、思考中、撰寫程式、測試中、等待核准、已完成、發生錯誤。標頭、詳細文字、時間與 USB/MUTE 資訊維持原格式。字形存於 Flash，產生方式見 `Tools/Generate-OledChinese.py`，授權見 `Documents/NotoSansTC-OFL.txt`。此版本已由 COM19 燒錄，HID 回報 `brightness=8`。請使用 `Tools/Build-Firmware.ps1` 建置，以套用 USB 活動燈停用設定。一般 Arduino IDE 建置若未加入強制標頭，RX/TX 燈仍可能隨 USB 流量閃爍。
+WS2812B 上限為 `8/255`，約 3.14%。OLED 狀態名稱採 22×22 繁體中文點陣字形，顯示已斷線、就緒、思考中、撰寫程式、測試中、等待核准、已完成、發生錯誤、已中止。標頭、詳細文字、時間與 USB/MUTE 資訊維持原格式。字形存於 Flash，產生方式見 `Tools/Generate-OledChinese.py`，授權見 `Documents/NotoSansTC-OFL.txt`。V1.1.1 產物位於 `build-firmware/v1.1.1-compiled/`。裝置已燒錄功能相同的上一版 `aborted-oled-compiled`，HID 回報 `brightness=8`。請使用 `Tools/Build-Firmware.ps1` 建置，以套用 USB 活動燈停用設定。一般 Arduino IDE 建置若未加入強制標頭，RX/TX 燈仍可能隨 USB 流量閃爍。
 
 - D2 = OLED SDA、D3 = OLED SCL。
 - D6 = 八顆 WS2812B 串接 DIN，傳輸格式為 `NEO_GRB + NEO_KHZ800`。實際硬體數量依最新確認由設計說明的三顆調整為八顆。
@@ -61,7 +61,7 @@ Firmware/CodexMonitor/
   config.h               腳位、大小、版本與 timeout
   usb_hid.*              AVR PluggableUSB vendor HID descriptor
   protocol.*             64-byte 封包、XOR、命令 dispatch、重送快取
-  state_machine.*        八種狀態、heartbeat、斷線與提示音觸發
+  state_machine.*        九種狀態、heartbeat、斷線與提示音觸發
   oled.*                 U8g2 SSD1306 page-buffer 顯示
   ws2812.*               八顆 LED 的非阻塞動畫與亮度限制
   buzzer.*               LOW-active、非阻塞短鳴/雙鳴/長鳴
@@ -218,7 +218,7 @@ cmake --build build-hidapi
   --prompt "Analyze main.c" --codex codex.exe
 ```
 
-事件映射如下：`turn.started`→THINKING；`file_change`→CODING；含 test/pytest/ctest/cargo test 等命令→TESTING；`approval`→WAIT_APPROVAL；成功 `turn.completed`→COMPLETED；`turn.failed` 或頂層 `error`→ERROR。普通工具命令的非零 exit code 不直接宣稱整個 turn 失敗，最後以 turn 終態為準。HID 斷線以 1、2、4、5 秒退避重試；重連後重新 GET_VERSION、同步目前狀態/文字，再恢復 heartbeat。
+事件映射如下。`turn.started`→THINKING，`file_change`→CODING，含 test/pytest/ctest/cargo test 等命令→TESTING，`approval`→WAIT_APPROVAL，成功 `turn.completed`→COMPLETED，`turn.aborted` 或桌面 `turn_aborted`→ABORTED，`turn.failed` 或頂層 `error`→ERROR。中止顯示「已中止」、橙色恆亮且不鳴叫。普通工具命令的非零 exit code 不直接宣稱整個 turn 失敗，最後以 turn 終態為準。HID 斷線以 1、2、4、5 秒退避重試。重連後重新 GET_VERSION、同步目前狀態與文字，再恢復 heartbeat。
 
 ## 驗收與已知限制
 
